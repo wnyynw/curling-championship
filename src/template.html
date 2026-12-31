@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Curling Championship 3D — 10-End Duel</title>
+<meta name="description" content="A full 3D curling game in the browser: Three.js arena, real curl physics, sweeping, tactical AI, 2-player hotseat and practice mode over a complete 10-end match.">
+<style>
+  :root{ --bg:#081120; --panel:#101f38; --panel2:#0c1930; --ink:#eaf2ff; --muted:#9db4d4;
+         --red:#e8404f; --blue:#2f7fe0; --gold:#ffc94d; --line:#27436b; --accent:#57c7ff; }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--ink);
+       background:radial-gradient(1200px 700px at 50% -10%,#1b3a66 0%,var(--bg) 62%);min-height:100vh}
+  header{text-align:center;padding:12px 10px 2px}
+  header h1{margin:0;font-size:clamp(22px,4vw,34px);letter-spacing:.5px}
+  header h1 .ice{color:var(--accent)}
+  header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+  main{display:flex;gap:16px;justify-content:center;align-items:flex-start;padding:12px;max-width:1220px;margin:0 auto;flex-wrap:wrap}
+  #stage{position:relative;width:min(640px,96vw);aspect-ratio:640/720;border-radius:18px;overflow:hidden;
+         box-shadow:0 18px 50px rgba(0,0,0,.55),0 0 0 1px var(--line);background:#0a1a30}
+  #stage canvas{display:block;width:100%;height:100%;touch-action:none;cursor:crosshair}
+  #banner{position:absolute;left:50%;top:14px;transform:translateX(-50%) translateY(-8px);z-index:6;
+    background:rgba(8,20,40,.9);color:#fff;padding:8px 18px;border-radius:999px;font-weight:700;font-size:15px;
+    opacity:0;transition:.25s;pointer-events:none;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+  #banner.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  #menu{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;
+    background:linear-gradient(180deg,rgba(6,16,34,.55),rgba(6,16,34,.82));text-align:center;padding:20px}
+  #menu h2{margin:0;font-size:clamp(24px,5vw,38px)}
+  #menu p{margin:0;color:var(--muted);max-width:440px;line-height:1.5;font-size:14.5px}
+  .modeRow{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+  aside{width:min(430px,96vw);display:flex;flex-direction:column;gap:12px}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel2));border:1px solid var(--line);
+        border-radius:16px;padding:14px 16px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .card h2{margin:0 0 8px;font-size:15px;text-transform:uppercase;letter-spacing:1.2px;color:var(--accent)}
+  #turnLine{font-size:19px;font-weight:800;margin:2px 0 4px}
+  #hint{color:var(--muted);font-size:14px;line-height:1.45;min-height:40px}
+  .dots{display:flex;gap:5px;margin:6px 0 2px;flex-wrap:wrap}
+  .dot{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.65);box-shadow:inset 0 -3px 5px rgba(0,0,0,.35)}
+  .dot.red{background:radial-gradient(circle at 35% 30%,#ff8a94,var(--red) 65%)}
+  .dot.blue{background:radial-gradient(circle at 35% 30%,#8fc2ff,var(--blue) 65%)}
+  .dot.used{opacity:.18;filter:grayscale(.7)}
+  .row{display:flex;align-items:center;gap:10px;margin-top:10px}
+  .row label{font-size:13px;color:var(--muted);width:92px;flex:none}
+  input[type=range]{flex:1;accent-color:var(--accent);height:26px}
+  .val{width:78px;text-align:right;font-variant-numeric:tabular-nums;font-size:13px}
+  .meter{flex:1;height:16px;background:#0a1830;border:1px solid var(--line);border-radius:8px;overflow:hidden;position:relative}
+  #powerFill{height:100%;width:34%;background:linear-gradient(90deg,#37d67a,#ffc94d 60%,#e8404f)}
+  .meterTicks{position:relative;height:14px;margin-left:102px;font-size:10.5px;color:var(--muted)}
+  .meterTicks span{position:absolute;transform:translateX(-50%)}
+  button{font:inherit;font-weight:700;color:var(--ink);background:#1a3358;border:1px solid var(--line);
+         border-radius:11px;padding:10px 14px;cursor:pointer}
+  button:hover{background:#22426f}button:active{transform:translateY(1px)}
+  button.primary{background:linear-gradient(180deg,#2f7fe0,#1d5fb4);border-color:#3f8fe8}
+  button.sel{background:linear-gradient(180deg,#37d67a,#1f9d55);border-color:#37d67a;color:#06280f}
+  button:disabled{opacity:.45;cursor:default}
+  #launchBtn{flex:1;padding:15px;font-size:18px;background:linear-gradient(180deg,#e8404f,#b02331);border-color:#ff6b78}
+  #launchBtn:disabled{background:#1a3358;border-color:var(--line)}
+  #sweepBtn{flex:1;padding:13px;font-size:16px;user-select:none;-webkit-user-select:none}
+  #sweepBtn.active{background:linear-gradient(180deg,#37d67a,#1f9d55);border-color:#37d67a;color:#06280f}
+  select{font:inherit;background:#1a3358;color:var(--ink);border:1px solid var(--line);border-radius:9px;padding:8px}
+  table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:13.5px}
+  th,td{padding:5px 3px;text-align:center;border-bottom:1px solid rgba(39,67,107,.6)}
+  th{color:var(--muted);font-weight:600}
+  td.team{text-align:left;font-weight:800;white-space:nowrap}
+  td.total{font-weight:900;font-size:16px}
+  td.now{background:rgba(87,199,255,.14);border-radius:6px}
+  .hammer{color:var(--gold);font-size:12px}
+  details{color:var(--muted);font-size:14px;line-height:1.55}
+  summary{cursor:pointer;color:var(--ink);font-weight:700}
+  kbd{background:#0a1830;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font-size:12px}
+  footer{text-align:center;color:var(--muted);font-size:12.5px;padding:6px 10px 20px}
+</style>
+</head>
+<body>
+<header>
+  <h1>🥌 Curling <span class="ice">Championship 3D</span></h1>
+  <p>A full 10-end match in a 3D arena — curl, sweep, take out, and steal the hammer.</p>
+</header>
+<main>
+  <div id="stage">
+    <div id="banner"></div>
+    <div id="menu">
+      <h2>🥌 Curling Championship</h2>
+      <p>Real curl physics, sweeping, a tactical AI and a complete 10-end match
+         under arena lights. Pick a mode and step onto the ice.</p>
+      <div class="modeRow" id="modeRow">
+        <button data-mode="ai" class="sel">🤖 Vs AI</button>
+        <button data-mode="2p">👥 2 Players</button>
+        <button data-mode="practice">🎯 Practice</button>
+      </div>
+      <div class="modeRow">
+        <label style="color:var(--muted);font-size:14px">AI level
+          <select id="diffMenu">
+            <option value="0">Rookie</option>
+            <option value="1" selected>Club</option>
+            <option value="2">Champion</option>
+          </select>
+        </label>
+      </div>
+      <button id="startBtn" class="primary" style="font-size:19px;padding:14px 42px">▶ Start match</button>
+      <p style="font-size:12.5px">Mouse / touch to aim · <kbd>A</kbd><kbd>D</kbd> direction · <kbd>W</kbd><kbd>S</kbd> power ·
+         <kbd>Q</kbd>/<kbd>E</kbd> spin · <kbd>Enter</kbd> throw · hold <kbd>Space</kbd> to sweep</p>
+    </div>
+  </div>
+  <aside>
+    <section class="card">
+      <div id="turnLine">Welcome to the arena</div>
+      <div id="hint">Choose a mode and press Start match.</div>
+      <div class="dots" id="redDots" title="Red stones left this end"></div>
+      <div class="dots" id="blueDots" title="Blue stones left this end"></div>
+      <div class="row"><label for="dir">Direction</label>
+        <input type="range" id="dir" min="-14" max="14" step="0.1" value="0">
+        <span class="val" id="dirVal">0.0°</span></div>
+      <div class="row"><label for="power">Power</label>
+        <input type="range" id="power" min="0" max="100" step="0.5" value="34">
+        <span class="val" id="powerVal">34%</span></div>
+      <div class="row"><label>Throw weight</label>
+        <div class="meter"><div id="powerFill"></div></div></div>
+      <div class="meterTicks"><span style="left:18%">guard</span><span style="left:34%">draw</span>
+        <span style="left:58%">hit</span><span style="left:84%">takeout</span></div>
+      <div class="row"><label>Spin (curl)</label>
+        <button id="spinCCW" title="Counter-clockwise">↺ CCW</button>
+        <input type="range" id="spin" min="-100" max="100" value="35">
+        <button id="spinCW" title="Clockwise">CW ↻</button>
+        <span class="val" id="spinVal">curl R35</span></div>
+      <div class="row">
+        <button id="launchBtn" disabled>🥌 THROW</button>
+        <button id="undoBtn" disabled title="Practice mode only">↩ Undo</button>
+      </div>
+      <div class="row">
+        <button id="sweepBtn" disabled>🧹 HOLD TO SWEEP <span style="font-weight:400;font-size:13px">(SPACE)</span></button>
+      </div>
+    </section>
+    <section class="card">
+      <h2>Scoreboard — 10 ends</h2>
+      <div id="board"></div>
+    </section>
+    <section class="card">
+      <div class="row" style="margin-top:0">
+        <label>Camera</label>
+        <button data-view="angle" class="viewBtn sel">45° view</button>
+        <button data-view="top" class="viewBtn">Top view</button>
+        <button data-view="follow" class="viewBtn">Follow</button>
+      </div>
+      <div class="row">
+        <label for="diff">AI level</label>
+        <select id="diff">
+          <option value="0">Rookie</option>
+          <option value="1" selected>Club</option>
+          <option value="2">Champion</option>
+        </select>
+        <button id="soundBtn">🔇 Sound</button>
+        <button id="restartBtn" class="primary">↻ Restart</button>
+      </div>
+      <details style="margin-top:12px">
+        <summary>How to play</summary>
+        <p><b>Aim:</b> drag on the ice or use the direction/power sliders
+        (<kbd>A</kbd>/<kbd>D</kbd>, <kbd>W</kbd>/<kbd>S</kbd>). The dotted line previews the
+        stone's path including curl; the ring marks where it will stop.</p>
+        <p><b>Spin:</b> <kbd>Q</kbd> counter-clockwise, <kbd>E</kbd> clockwise, or the slider.
+        Spin bends the stone sideways, more as it slows — curl around guards.</p>
+        <p><b>Throw:</b> press <b>THROW</b> or <kbd>Enter</kbd>. Draw weight ≈ 34% power,
+        takeout weight ≈ 80%+.</p>
+        <p><b>Sweep:</b> hold <kbd>Space</kbd>, the sweep button, or press-hold the ice while
+        your stone slides — it travels farther and straighter.</p>
+        <p><b>Scoring:</b> 8 stones per team per end, alternating. Only the team with the
+        stone closest to the button scores, one point per stone beating the opponent's
+        best. The team that doesn't score gets the 🔨 hammer (last stone) next end.
+        A stone stopping short of the far hog line untouched is removed.</p>
+        <p><b>Modes:</b> Vs AI (3 levels), 2 Players hotseat, and Practice with undo.</p>
+      </details>
+    </section>
+  </aside>
+</main>
+<footer>Three.js 3D · single-file game, works offline · mouse, keyboard &amp; touch</footer>
+<script>/*__THREE_JS__*/</script>
+<script>/*__GAME_JS__*/</script>
+</body>
+</html>
