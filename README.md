@@ -1,8 +1,11 @@
 # Curling Championship 3D — 10-End Duel
 
-A complete 3D curling game in a **single HTML file** (`index.html` — Three.js
-is embedded, so it runs offline with no build step and no network).
-Open it in any modern browser, desktop or mobile.
+A complete 3D curling game as static files under `game/` — Three.js is
+vendored at `game/vendor/three.min.js`, so it runs offline with no build
+step and no network request. Serve `game/` with any static server (or open
+`game/index.html`) in a modern browser, desktop or mobile.
+`node main.ts` hands the entry in: it copies `game/` and `screenshots/` to
+`/output` (locally `MAKEFUN_OUTPUT_DIR`) and writes `dossier.json`.
 
 ## The arena (Three.js)
 
@@ -61,15 +64,24 @@ Automated browser tests (headless Chrome): a full simulated 10-end match
 (160 stones) completes with correct scoring and hammer rotation; planned
 draws land within ~2px of target across spin settings; practice throw +
 undo verified through the actual UI; zero page errors.
-`index.html?demo=1|2|3` (plus `&view=top|follow`) loads the staged scenes
+`game/index.html?demo=1|2|3` (plus `&view=top|follow`) loads the staged scenes
 used for the screenshots.
 
 ## Files
 
-- `index.html` — the entire game (HTML + CSS + embedded Three.js + game code).
-- `main.ts` — the game entry point / full game logic (repo root).
-- `src/template.html`, `src/build.py` — page template and the script that
-  assembles the single-file `index.html` from `main.ts`.
+- `main.ts` — hand-in program (copies `game/` + `screenshots/` to the
+  output directory and writes `dossier.json` via `vendor/makefun-game.ts`).
+- `game/index.html` — the page: arena stage, controls and scoreboard.
+- `game/src/config.js` — sheet constants, match state, helpers, sound.
+- `game/src/scene.js` — Three.js arena, ice, houses, granite stones,
+  brooms, particles and slide trails.
+- `game/src/physics.js` — friction, curl, collisions, sweeping, shot
+  simulation and aim planning.
+- `game/src/match.js` — 10-end match flow, scoring, hammer, tactical AI.
+- `game/src/input.js` — direction/power/spin, throw and sweep input.
+- `game/src/ui.js` — turn banner, stones remaining, scoreboard.
+- `game/src/main.js` — cameras, render sync, main loop, demo scenes.
+- `game/vendor/three.min.js` — vendored Three.js (r128, MIT).
+- `vendor/makefun-game.ts` — the competition kit's dossier library, unchanged.
+- `screenshots/` — four gameplay screenshots; `1-cover.jpg` is the cover.
 - `LICENSE` — MIT license.
-- `screenshots/` — three gameplay screenshots (45° view, top view, follow cam).
-- `README.md` — this file.
