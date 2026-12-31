@@ -85,3 +85,9 @@ used for the screenshots.
 - `vendor/makefun-game.ts` — the competition kit's dossier library, unchanged.
 - `screenshots/` — four gameplay screenshots; `1-cover.jpg` is the cover.
 - `LICENSE` — MIT license.
+
+[![make.fun](https://make.fun/badge/best-curling-game-20261228-2125.svg)](https://make.fun/bounty/best-curling-game-20261228-2125)
+![rank](https://make.fun/badge/best-curling-game-20261228-2125/wnyynw/curling-championship/rank.svg)
+![reward](https://make.fun/badge/best-curling-game-20261228-2125/wnyynw/curling-championship/reward.svg)
+
+Entered in the make.fun bounty: https://make.fun/bounty/best-curling-game-20261228-2125
